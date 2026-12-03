@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32-S3 Live Camera</title>
+<style>
+:root{--bg:#fff;--fg:#111;--card:#f2f2f2}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--card:#1e1e1e}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px system-ui}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,button{padding:8px 12px;font:inherit;border-radius:6px;border:1px solid #888;background:var(--card);color:var(--fg)}
+#v{width:100%;max-width:960px;background:#000;display:block;border-radius:8px}
+#s{margin-top:8px;font-size:14px;opacity:.8}
+</style></head><body>
+<div class="bar">
+  <input id="host" placeholder="camera IP or esp32s3-cam.local" size="28">
+  <button id="go">Connect</button><button id="snap">Snapshot</button><button id="fs">Fullscreen</button>
+</div>
+<img id="v" alt="live stream">
+<div id="s">Not connected. Open this page over http://, not https://.</div>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),s=$('s');
+let host=localStorage.getItem('cam')||'esp32s3-cam.local',t0,frames=0,retry;
+try{}catch(e){}
+$('host').value=host;
+function connect(){
+  host=$('host').value.trim();try{localStorage.setItem('cam',host)}catch(e){}
+  clearTimeout(retry);v.src='http://'+host+':8080/?t='+Date.now();s.textContent='Connecting to '+host+'…';
+}
+v.onload=()=>{s.textContent='Live: '+host};
+v.onerror=()=>{s.textContent='Stream error, retrying in 3s…';retry=setTimeout(connect,3000)};
+$('go').onclick=connect;
+$('snap').onclick=()=>{const a=document.createElement('a');a.href='http://'+host+':8081/?t='+Date.now();a.target='_blank';a.click()};
+$('fs').onclick=()=>v.requestFullscreen&&v.requestFullscreen();
+connect();
+</script></body></html>

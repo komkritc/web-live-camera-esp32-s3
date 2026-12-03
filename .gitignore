@@ -1,0 +1,3 @@
+secrets.yaml
+.esphome/
+esp32s3_cam/secrets.h
