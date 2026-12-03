@@ -52,7 +52,7 @@ static_assert(FRAMESIZE_QVGA==6 && FRAMESIZE_VGA==10 && FRAMESIZE_SVGA==11 && FR
               FRAMESIZE_QXGA==19 && FRAMESIZE_QHD==20 && FRAMESIZE_QSXGA==23 && FRAMESIZE_5MP==24,
               "framesize_t changed: update <option> values in INDEX_HTML");
 
-#define FW_VERSION "1.1.3"
+#define FW_VERSION "1.0.0"
 static String g_ssid, g_pass, g_host;
 static bool g_apMode = false, g_netUp = false;
 static uint32_t g_rebootAt = 0;
