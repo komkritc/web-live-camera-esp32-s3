@@ -24,6 +24,8 @@ Live web camera for the **Freenove ESP32-S3-WROOM CAM (N16R8)** with an **OV5640
 | Power | USB-C, 5 V |
 
 ### Pin connections
+Verified against Freenove's own source: `camera_pins.h` in [Freenove_ESP32_S3_WROOM_Board](https://github.com/Freenove/Freenove_ESP32_S3_WROOM_Board) (`CAMERA_MODEL_ESP32S3_EYE`, `PWDN`/`RESET` = -1) and their [official pinout](https://github.com/Freenove/Freenove_ESP32_S3_WROOM_Board/blob/main/ESP32S3_Pinout.png). All 14 camera pins and the two -1 values are identical to ours. Freenove's sample runs XCLK at 10 MHz; this project uses 20 MHz, which works on our board.
+
 The camera is wired to the board on the PCB, so there's nothing to solder when you use the Freenove board. These are the ESP32-S3 pins the code uses. They are the same in `esp32s3_cam.ino` and `camera.yaml`.
 
 ![Pinout](docs/images/pinout.svg)
@@ -41,9 +43,46 @@ The camera is wired to the board on the PCB, so there's nothing to solder when y
 How it fits together: the ESP32 clocks the sensor on XCLK and configures it over SCCB. The sensor compresses each frame to JPEG and sends it as bytes on D0-D7, timed by PCLK and framed by VSYNC and HREF. The ESP32's camera peripheral writes the bytes into PSRAM, and the web server streams them out over Wi-Fi.
 
 Notes:
-- Flash and PSRAM use internal pins (GPIO 26 to 37 on octal-PSRAM modules). Don't use them for anything else.
+- Flash and PSRAM use internal pins (GPIO 26 to 37 on octal-PSRAM modules, not all broken out). Don't use them for anything else.
 - If you use a different board, check its pin map first. A wrong pin gives "Camera init failed" or a black image.
 - For USB programming, the board's native USB port is `/dev/ttyACM0` (Linux). To enter the bootloader, hold **BOOT**, tap **RESET**, release BOOT. After flashing you may need to tap **RESET** once to run the new firmware.
+
+## Free pins for your own add-ons
+Pins this project does **not** use, from Freenove's pinout and sketches. Serial/logging goes over the native USB port (GPIO19/20), so the UART0 pins are not needed for it.
+
+**Safe, use these first**
+
+| GPIO | Notes |
+|---|---|
+| **1** | Plain GPIO. ADC1 channel 0 and touch 1, so analog reads still work while Wi-Fi is on. |
+| **14** | Plain GPIO. It is ADC2, and ADC2 does **not** work with Wi-Fi on, so use it for digital I/O only. |
+| **21** | Plain GPIO, no special function. |
+| **47** | Plain GPIO, no special function. |
+
+**Usable, with a trade-off**
+
+| GPIO | Trade-off |
+|---|---|
+| 2 | Drives the on-board LED (Freenove's Blink sketch uses it). Fine as an output, but the LED lights with it. ADC1, so analog works with Wi-Fi. |
+| 48 | On-board WS2812 RGB LED. Free if you want to drive that LED, or leave it unused. |
+| 38, 39, 40 | The on-board SD card slot (SD_CMD, SD_CLK, SD_D0). Free **only if you don't use an SD card**. |
+| 41, 42 | JTAG pins (MTDI, MTMS). Free unless you debug with JTAG. |
+| 43, 44 | UART0 TX/RX. Free for your own serial device, but the boot ROM prints a few bytes on TX at startup. |
+
+**Avoid**
+
+| GPIO | Why |
+|---|---|
+| 0, 3, 45, 46 | Strapping pins (boot mode, JTAG source, flash voltage, ROM log). GPIO0 is also the BOOT button. A wrong level at reset can stop the board from booting. |
+| 19, 20 | Native USB (D-, D+): programming and serial. |
+| 35, 36, 37 | Octal PSRAM. |
+| 4 to 13, 15 to 18 | Camera (the table above). |
+
+Tips:
+- Camera streaming already uses most of the CPU and Wi-Fi bandwidth. Keep add-on code light (no long `delay()` or blocking calls in `loop()`).
+- The camera uses LEDC timer 0 / channel 0 for XCLK. If you add PWM, let the Arduino core pick the channel, or avoid channel 0.
+- A second I2C device is best on its own pins, for example `Wire.begin(21, 47)`. I haven't tested sharing the camera's control bus on GPIO4/5.
+- Everything here comes from Freenove's documents. I have not wired up or tested any of these pins on the board.
 
 ## Build and flash
 Requires the Arduino ESP32 core 3.x and `arduino-cli`.
